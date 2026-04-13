@@ -65,9 +65,7 @@ class Namespace(base_namespace.BaseServerNamespace):
         that when the ``namespace`` argument is not given the namespace
         associated with the class is used.
         """
-        return self.server.call(event, data=data, to=to, sid=sid,
-                                namespace=namespace or self.namespace,
-                                timeout=timeout, ignore_queue=ignore_queue)
+        pass
 
     def enter_room(self, sid, room, namespace=None):
         """Enter a room.
@@ -86,8 +84,7 @@ class Namespace(base_namespace.BaseServerNamespace):
         is that when the ``namespace`` argument is not given the namespace
         associated with the class is used.
         """
-        return self.server.leave_room(sid, room,
-                                      namespace=namespace or self.namespace)
+        pass
 
     def close_room(self, room, namespace=None):
         """Close a room.
@@ -96,8 +93,7 @@ class Namespace(base_namespace.BaseServerNamespace):
         is that when the ``namespace`` argument is not given the namespace
         associated with the class is used.
         """
-        return self.server.close_room(room,
-                                      namespace=namespace or self.namespace)
+        pass
 
     def get_session(self, sid, namespace=None):
         """Return the user session for a client.
@@ -106,8 +102,7 @@ class Namespace(base_namespace.BaseServerNamespace):
         method is that when the ``namespace`` argument is not given the
         namespace associated with the class is used.
         """
-        return self.server.get_session(
-            sid, namespace=namespace or self.namespace)
+        pass
 
     def save_session(self, sid, session, namespace=None):
         """Store the user session for a client.
@@ -116,8 +111,7 @@ class Namespace(base_namespace.BaseServerNamespace):
         method is that when the ``namespace`` argument is not given the
         namespace associated with the class is used.
         """
-        return self.server.save_session(
-            sid, session, namespace=namespace or self.namespace)
+        pass
 
     def session(self, sid, namespace=None):
         """Return the user session for a client with context manager syntax.
@@ -126,7 +120,7 @@ class Namespace(base_namespace.BaseServerNamespace):
         that when the ``namespace`` argument is not given the namespace
         associated with the class is used.
         """
-        return self.server.session(sid, namespace=namespace or self.namespace)
+        pass
 
     def disconnect(self, sid, namespace=None):
         """Disconnect a client.
@@ -198,9 +192,7 @@ class ClientNamespace(base_namespace.BaseClientNamespace):
         that when the ``namespace`` argument is not given the namespace
         associated with the class is used.
         """
-        return self.client.call(event, data=data,
-                                namespace=namespace or self.namespace,
-                                timeout=timeout)
+        pass
 
     def disconnect(self):
         """Disconnect from the server.

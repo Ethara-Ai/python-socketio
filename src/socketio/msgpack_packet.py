@@ -21,13 +21,7 @@ class MsgPackPacket(packet.Packet):
                          arguments, the code and the data. It should return the
                          decoded object.
         """
-        class CustomMsgPackPacket(MsgPackPacket):
-            dumps_default = None
-            ext_hook = None
-
-        CustomMsgPackPacket.dumps_default = dumps_default
-        CustomMsgPackPacket.ext_hook = ext_hook
-        return CustomMsgPackPacket
+        pass
 
     def encode(self):
         """Encode the packet for transmission."""

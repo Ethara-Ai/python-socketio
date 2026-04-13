@@ -73,11 +73,11 @@ class Manager(base_manager.BaseManager):
 
     def leave_room(self, sid, namespace, room):
         """Remove a client from a room."""
-        return self.basic_leave_room(sid, namespace, room)
+        pass
 
     def close_room(self, room, namespace):
         """Remove all participants from a room."""
-        return self.basic_close_room(room, namespace)
+        pass
 
     def trigger_callback(self, sid, id, data):
         """Invoke an application callback."""

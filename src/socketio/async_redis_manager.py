@@ -143,33 +143,4 @@ class AsyncRedisManager(AsyncPubSubManager):
 
                     break
 
-    async def _redis_listen_with_retries(self):  # pragma: no cover
-        _, error = self._get_redis_module_and_error()
-        retry_sleep = 1
-        subscribed = False
-        while True:
-            try:
-                if not subscribed:
-                    self._redis_connect()
-                    await self.pubsub.subscribe(self.channel)
-                    retry_sleep = 1
-                async for message in self.pubsub.listen():
-                    yield message
-            except error as exc:
-                self._get_logger().error('Cannot receive from redis... '
-                                         'retrying in '
-                                         f'{retry_sleep} secs',
-                                         extra={"redis_exception": str(exc)})
-                subscribed = False
-                await asyncio.sleep(retry_sleep)
-                retry_sleep *= 2
-                if retry_sleep > 60:
-                    retry_sleep = 60
 
-    async def _listen(self):  # pragma: no cover
-        channel = self.channel.encode('utf-8')
-        async for message in self._redis_listen_with_retries():
-            if message['channel'] == channel and \
-                    message['type'] == 'message' and 'data' in message:
-                yield message['data']
-        await self.pubsub.unsubscribe(self.channel)

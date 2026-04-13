@@ -249,25 +249,7 @@ class Server(base_server.BaseServer):
         standard concurrency solutions (such as a Lock object) to prevent this
         situation.
         """
-        if to is None and sid is None:
-            raise ValueError('Cannot use call() to broadcast.')
-        if not self.async_handlers:
-            raise RuntimeError(
-                'Cannot use call() when async_handlers is False.')
-        callback_event = self.eio.create_event()
-        callback_args = []
-
-        def event_callback(*args):
-            callback_args.append(args)
-            callback_event.set()
-
-        self.emit(event, data=data, room=to or sid, namespace=namespace,
-                  callback=event_callback, ignore_queue=ignore_queue)
-        if not callback_event.wait(timeout=timeout):
-            raise exceptions.TimeoutError()
-        return callback_args[0] if len(callback_args[0]) > 1 \
-            else callback_args[0][0] if len(callback_args[0]) == 1 \
-            else None
+        pass
 
     def enter_room(self, sid, room, namespace=None):
         """Enter a room.
@@ -295,9 +277,7 @@ class Server(base_server.BaseServer):
         :param namespace: The Socket.IO namespace for the event. If this
                           argument is omitted the default namespace is used.
         """
-        namespace = namespace or '/'
-        self.logger.info('%s is leaving room %s [%s]', sid, room, namespace)
-        self.manager.leave_room(sid, namespace, room)
+        pass
 
     def close_room(self, room, namespace=None):
         """Close a room.
@@ -308,9 +288,7 @@ class Server(base_server.BaseServer):
         :param namespace: The Socket.IO namespace for the event. If this
                           argument is omitted the default namespace is used.
         """
-        namespace = namespace or '/'
-        self.logger.info('room %s is closing [%s]', room, namespace)
-        self.manager.close_room(room, namespace)
+        pass
 
     def get_session(self, sid, namespace=None):
         """Return the user session for a client.
@@ -324,10 +302,7 @@ class Server(base_server.BaseServer):
         ``save_session()`` is called, or when the ``session`` context manager
         is used.
         """
-        namespace = namespace or '/'
-        eio_sid = self.manager.eio_sid_from_sid(sid, namespace)
-        eio_session = self.eio.get_session(eio_sid)
-        return eio_session.setdefault(namespace, {})
+        pass
 
     def save_session(self, sid, session, namespace=None):
         """Store the user session for a client.
@@ -337,10 +312,7 @@ class Server(base_server.BaseServer):
         :param namespace: The Socket.IO namespace. If this argument is omitted
                           the default namespace is used.
         """
-        namespace = namespace or '/'
-        eio_sid = self.manager.eio_sid_from_sid(sid, namespace)
-        eio_session = self.eio.get_session(eio_sid)
-        eio_session[namespace] = session
+        pass
 
     def session(self, sid, namespace=None):
         """Return the user session for a client with context manager syntax.
@@ -364,23 +336,7 @@ class Server(base_server.BaseServer):
                 with sio.session(sid) as session:
                     print('received message from ', session['username'])
         """
-        class _session_context_manager:
-            def __init__(self, server, sid, namespace):
-                self.server = server
-                self.sid = sid
-                self.namespace = namespace
-                self.session = None
-
-            def __enter__(self):
-                self.session = self.server.get_session(sid,
-                                                       namespace=namespace)
-                return self.session
-
-            def __exit__(self, *args):
-                self.server.save_session(sid, self.session,
-                                         namespace=namespace)
-
-        return _session_context_manager(self, sid, namespace)
+        pass
 
     def disconnect(self, sid, namespace=None, ignore_queue=False):
         """Disconnect a client.
@@ -432,7 +388,7 @@ class Server(base_server.BaseServer):
         This function returns the HTTP response body to deliver to the client
         as a byte sequence.
         """
-        return self.eio.handle_request(environ, start_response)
+        pass
 
     def start_background_task(self, target, *args, **kwargs):
         """Start a background task using the appropriate async model.
@@ -671,10 +627,5 @@ class Server(base_server.BaseServer):
 
     def _handle_eio_disconnect(self, eio_sid, reason):
         """Handle Engine.IO disconnect event."""
-        for n in list(self.manager.get_namespaces()).copy():
-            self._handle_disconnect(eio_sid, n, reason)
-        if eio_sid in self.environ:
-            del self.environ[eio_sid]
+        pass
 
-    def _engineio_server_class(self):
-        return engineio.Server

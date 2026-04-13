@@ -26,10 +26,6 @@ class EventBuffer:
         else:
             self.buffer[key]['count'] += count
 
-    def get_and_clear(self):
-        buffer = self.buffer
-        self.buffer = {}
-        return [value for value in buffer.values()]
 
 
 class InstrumentedServer:
@@ -134,61 +130,10 @@ class InstrumentedServer:
         if self.mode == 'development':
             Socket._send_ping = Socket.__send_ping
 
-    def admin_connect(self, sid, environ, client_auth):
-        if self.auth:
-            authenticated = False
-            if isinstance(self.auth, dict):
-                authenticated = client_auth == self.auth
-            elif isinstance(self.auth, list):
-                authenticated = client_auth in self.auth
-            else:
-                authenticated = self.auth(client_auth)
-            if not authenticated:
-                raise ConnectionRefusedError('authentication failed')
 
-        def config(sid):
-            self.sio.sleep(0.1)
 
-            # supported features
-            features = ['AGGREGATED_EVENTS']
-            if not self.read_only:
-                features += ['EMIT', 'JOIN', 'LEAVE', 'DISCONNECT', 'MJOIN',
-                             'MLEAVE', 'MDISCONNECT']
-            if self.mode == 'development':
-                features.append('ALL_EVENTS')
-            self.sio.emit('config', {'supportedFeatures': features},
-                          to=sid, namespace=self.admin_namespace)
 
-            # send current sockets
-            if self.mode == 'development':
-                all_sockets = []
-                for nsp in self.sio.manager.get_namespaces():
-                    for sid, eio_sid in self.sio.manager.get_participants(
-                            nsp, None):
-                        all_sockets.append(
-                            self.serialize_socket(sid, nsp, eio_sid))
-                self.sio.emit('all_sockets', all_sockets, to=sid,
-                              namespace=self.admin_namespace)
 
-        self.sio.start_background_task(config, sid)
-
-    def admin_emit(self, _, namespace, room_filter, event, *data):
-        self.sio.emit(event, data, to=room_filter, namespace=namespace)
-
-    def admin_enter_room(self, _, namespace, room, room_filter=None):
-        for sid, _ in self.sio.manager.get_participants(
-                namespace, room_filter):
-            self.sio.enter_room(sid, room, namespace=namespace)
-
-    def admin_leave_room(self, _, namespace, room, room_filter=None):
-        for sid, _ in self.sio.manager.get_participants(
-                namespace, room_filter):
-            self.sio.leave_room(sid, room, namespace=namespace)
-
-    def admin_disconnect(self, _, namespace, close, room_filter=None):
-        for sid, _ in self.sio.manager.get_participants(
-                namespace, room_filter):
-            self.sio.disconnect(sid, namespace=namespace)
 
     def shutdown(self):
         if self.stats_task:  # pragma: no branch
@@ -229,61 +174,9 @@ class InstrumentedServer:
             ), namespace=self.admin_namespace)
         return self.sio.__trigger_event(event, namespace, *args)
 
-    def _check_for_upgrade(self, eio_sid, sid, namespace):  # pragma: no cover
-        for _ in range(5):
-            self.sio.sleep(5)
-            try:
-                if self.sio.eio._get_socket(eio_sid).upgraded:
-                    self.sio.emit('socket_updated', {
-                        'id': sid,
-                        'nsp': namespace,
-                        'transport': 'websocket',
-                    }, namespace=self.admin_namespace)
-                    break
-            except KeyError:
-                pass
 
-    def _basic_enter_room(self, sid, namespace, room, eio_sid=None):
-        ret = self.sio.manager.__basic_enter_room(sid, namespace, room,
-                                                  eio_sid)
-        if room:
-            self.sio.emit('room_joined', (
-                namespace,
-                room,
-                sid,
-                datetime.now(timezone.utc).isoformat(),
-            ), namespace=self.admin_namespace)
-        return ret
 
-    def _basic_leave_room(self, sid, namespace, room):
-        if room:
-            self.sio.emit('room_left', (
-                namespace,
-                room,
-                sid,
-                datetime.now(timezone.utc).isoformat(),
-            ), namespace=self.admin_namespace)
-        return self.sio.manager.__basic_leave_room(sid, namespace, room)
 
-    def _emit(self, event, data, namespace, room=None, skip_sid=None,
-              callback=None, **kwargs):
-        ret = self.sio.manager.__emit(event, data, namespace, room=room,
-                                      skip_sid=skip_sid, callback=callback,
-                                      **kwargs)
-        if namespace != self.admin_namespace:
-            event_data = [event] + list(data) if isinstance(data, tuple) \
-                else [event, data]
-            if not isinstance(skip_sid, list):  # pragma: no branch
-                skip_sid = [skip_sid]
-            for sid, _ in self.sio.manager.get_participants(namespace, room):
-                if sid not in skip_sid:
-                    self.sio.emit('event_sent', (
-                        namespace,
-                        sid,
-                        event_data,
-                        datetime.now(timezone.utc).isoformat(),
-                    ), namespace=self.admin_namespace)
-        return ret
 
     def _handle_eio_connect(self, eio_sid, environ):
         if self.stop_stats_event is None:
@@ -295,78 +188,11 @@ class InstrumentedServer:
         self.event_buffer.push('rawConnection')
         return self.sio._handle_eio_connect(eio_sid, environ)
 
-    def _handle_eio_disconnect(self, eio_sid, reason):
-        self.event_buffer.push('rawDisconnection')
-        return self.sio._handle_eio_disconnect(eio_sid, reason)
 
-    def _eio_http_response(self, packets=None, headers=None, jsonp_index=None):
-        ret = self.sio.eio.__ok(packets=packets, headers=headers,
-                                jsonp_index=jsonp_index)
-        self.event_buffer.push('packetsOut')
-        self.event_buffer.push('bytesOut', len(ret['response']))
-        return ret
 
-    def _eio_handle_post_request(socket, self, environ):
-        ret = socket.__handle_post_request(environ)
-        self.event_buffer.push('packetsIn')
-        self.event_buffer.push(
-            'bytesIn', int(environ.get('CONTENT_LENGTH', 0)))
-        return ret
 
-    def _eio_websocket_handler(socket, self, ws):
-        def _send(ws, data, *args, **kwargs):
-            self.event_buffer.push('packetsOut')
-            self.event_buffer.push('bytesOut', len(data))
-            return ws.__send(data, *args, **kwargs)
 
-        def _wait(ws):
-            ret = ws.__wait()
-            self.event_buffer.push('packetsIn')
-            self.event_buffer.push('bytesIn', len(ret or ''))
-            return ret
 
-        ws.__send = ws.send
-        ws.send = functools.partial(_send, ws)
-        ws.__wait = ws.wait
-        ws.wait = functools.partial(_wait, ws)
-        return socket.__websocket_handler(ws)
-
-    def _eio_send_ping(socket, self):  # pragma: no cover
-        eio_sid = socket.sid
-        t = time.time()
-        for namespace in self.sio.manager.get_namespaces():
-            sid = self.sio.manager.sid_from_eio_sid(eio_sid, namespace)
-            if sid:
-                serialized_socket = self.serialize_socket(sid, namespace,
-                                                          eio_sid)
-                self.sio.emit('socket_connected', (
-                    serialized_socket,
-                    datetime.fromtimestamp(t, timezone.utc).isoformat(),
-                ), namespace=self.admin_namespace)
-        return socket.__send_ping()
-
-    def _emit_server_stats(self):
-        start_time = time.time()
-        namespaces = list(self.sio.handlers.keys())
-        namespaces.sort()
-        while not self.stop_stats_event.is_set():
-            self.sio.sleep(self.server_stats_interval)
-            self.sio.emit('server_stats', {
-                'serverId': self.server_id,
-                'hostname': HOSTNAME,
-                'pid': PID,
-                'uptime': time.time() - start_time,
-                'clientsCount': len(self.sio.eio.sockets),
-                'pollingClientsCount': len(
-                    [s for s in self.sio.eio.sockets.values()
-                     if not s.upgraded]),
-                'aggregatedEvents': self.event_buffer.get_and_clear(),
-                'namespaces': [{
-                    'name': nsp,
-                    'socketsCount': len(self.sio.manager.rooms.get(
-                        nsp, {None: []}).get(None, []))
-                } for nsp in namespaces],
-            }, namespace=self.admin_namespace)
 
     def serialize_socket(self, sid, namespace, eio_sid=None):
         if eio_sid is None:  # pragma: no cover

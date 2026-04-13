@@ -92,22 +92,4 @@ class ZmqManager(PubSubManager):  # pragma: no cover
         ).encode()
         return self.sink.send(packed_data)
 
-    def zmq_listen(self):
-        while True:
-            response = self.sub.recv()
-            if response is not None:
-                yield response
 
-    def _listen(self):
-        for message in self.zmq_listen():
-            if isinstance(message, bytes):
-                try:
-                    message = self.json.loads(message)
-                except Exception:
-                    pass
-            if isinstance(message, dict) and \
-                    message['type'] == 'message' and \
-                    message['channel'] == self.channel and \
-                    'data' in message:
-                yield message['data']
-        return

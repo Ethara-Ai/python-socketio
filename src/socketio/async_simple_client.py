@@ -74,15 +74,7 @@ class AsyncSimpleClient:
         def disconnect():  # pragma: no cover
             self.connected_event.clear()
 
-        @self.client.event(namespace=self.namespace)
-        def __disconnect_final():  # pragma: no cover
-            self.connected = False
-            self.connected_event.set()
 
-        @self.client.on('*', namespace=self.namespace)
-        def on_event(event, *args):  # pragma: no cover
-            self.input_buffer.append([event, *args])
-            self.input_event.set()
 
         await self.client.connect(
             url, headers=headers, auth=auth, transports=transports,
@@ -96,7 +88,7 @@ class AsyncSimpleClient:
         The session ID is not guaranteed to remain constant throughout the life
         of the connection, as reconnections can cause it to change.
         """
-        return self.client.get_sid(self.namespace) if self.client else None
+        pass
 
     @property
     def transport(self):
@@ -105,7 +97,7 @@ class AsyncSimpleClient:
         The transport is returned as a string and can be one of ``polling``
         and ``websocket``.
         """
-        return self.client.transport() if self.client else ''
+        pass
 
     async def emit(self, event, data=None):
         """Emit an event to the server.
@@ -155,18 +147,7 @@ class AsyncSimpleClient:
 
         Note: this method is a coroutine.
         """
-        while True:
-            await self.connected_event.wait()
-            if not self.connected:
-                raise DisconnectedError()
-            try:
-                return await self.client.call(event, data,
-                                              namespace=self.namespace,
-                                              timeout=timeout)
-            except TimeoutError:
-                raise
-            except SocketIOError:
-                pass
+        pass
 
     async def receive(self, timeout=None):
         """Wait for an event from the server.
@@ -181,21 +162,7 @@ class AsyncSimpleClient:
         the server included arguments with the event, they are returned as
         additional list elements.
         """
-        while not self.input_buffer:
-            try:
-                await asyncio.wait_for(self.connected_event.wait(),
-                                       timeout=timeout)
-            except asyncio.TimeoutError:  # pragma: no cover
-                raise TimeoutError()
-            if not self.connected:
-                raise DisconnectedError()
-            try:
-                await asyncio.wait_for(self.input_event.wait(),
-                                       timeout=timeout)
-            except asyncio.TimeoutError:
-                raise TimeoutError()
-            self.input_event.clear()
-        return self.input_buffer.pop(0)
+        pass
 
     async def disconnect(self):
         """Disconnect from the server.

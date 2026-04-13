@@ -17,9 +17,6 @@ class BaseManager:
         self.pending_disconnect = {}
         self.json = json
 
-    def set_server(self, server):
-        self.server = server
-        self.json = self.server.packet_class.json  # use the global JSON module
 
     def initialize(self):
         """Invoked before the first request is received. Subclasses can add
@@ -29,7 +26,7 @@ class BaseManager:
 
     def get_namespaces(self):
         """Return an iterable with the active namespace names."""
-        return self.rooms.keys()
+        pass
 
     def get_participants(self, namespace, room):
         """Return an iterable with the active participants in a room.
@@ -130,12 +127,6 @@ class BaseManager:
         except KeyError:
             pass
 
-    def basic_close_room(self, room, namespace):
-        try:
-            for sid, _ in self.get_participants(namespace, room):
-                self.basic_leave_room(sid, namespace, room)
-        except KeyError:  # pragma: no cover
-            pass
 
     def get_rooms(self, sid, namespace):
         """Return the rooms a client is in."""

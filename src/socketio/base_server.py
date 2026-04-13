@@ -66,8 +66,6 @@ class BaseServer:
 
         self.async_mode = self.eio.async_mode
 
-    def is_asyncio_based(self):
-        return False
 
     def on(self, event, handler=None, namespace=None):
         """Register an event handler.
@@ -171,14 +169,7 @@ class BaseServer:
                                   subclass that handles all the event traffic
                                   for a namespace.
         """
-        if not isinstance(namespace_handler,
-                          base_namespace.BaseServerNamespace):
-            raise ValueError('Not a namespace instance')
-        if self.is_asyncio_based() != namespace_handler.is_asyncio_based():
-            raise ValueError('Not a valid namespace class for this server')
-        namespace_handler._set_server(self)
-        self.namespace_handlers[namespace_handler.namespace] = \
-            namespace_handler
+        pass
 
     def rooms(self, sid, namespace=None):
         """Return the rooms a client is in.
@@ -187,8 +178,7 @@ class BaseServer:
         :param namespace: The Socket.IO namespace for the event. If this
                           argument is omitted the default namespace is used.
         """
-        namespace = namespace or '/'
-        return self.manager.get_rooms(sid, namespace)
+        pass
 
     def transport(self, sid, namespace=None):
         """Return the name of the transport used by the client.
@@ -200,8 +190,7 @@ class BaseServer:
         :param namespace: The Socket.IO namespace. If this argument is omitted
                           the default namespace is used.
         """
-        eio_sid = self.manager.eio_sid_from_sid(sid, namespace or '/')
-        return self.eio.transport(eio_sid)
+        pass
 
     def get_environ(self, sid, namespace=None):
         """Return the WSGI environ dictionary for a client.

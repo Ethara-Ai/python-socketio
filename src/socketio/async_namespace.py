@@ -17,8 +17,6 @@ class AsyncNamespace(base_namespace.BaseServerNamespace):
                       handlers defined in this class. If this argument is
                       omitted, the default namespace is used.
     """
-    def is_asyncio_based(self):
-        return True
 
     async def trigger_event(self, event, *args):
         """Dispatch an event to the proper handler method.
@@ -98,10 +96,7 @@ class AsyncNamespace(base_namespace.BaseServerNamespace):
         that when the ``namespace`` argument is not given the namespace
         associated with the class is used.
         """
-        return await self.server.call(event, data=data, to=to, sid=sid,
-                                      namespace=namespace or self.namespace,
-                                      timeout=timeout,
-                                      ignore_queue=ignore_queue)
+        pass
 
     async def enter_room(self, sid, room, namespace=None):
         """Enter a room.
@@ -124,8 +119,7 @@ class AsyncNamespace(base_namespace.BaseServerNamespace):
 
         Note: this method is a coroutine.
         """
-        return await self.server.leave_room(
-            sid, room, namespace=namespace or self.namespace)
+        pass
 
     async def close_room(self, room, namespace=None):
         """Close a room.
@@ -136,8 +130,7 @@ class AsyncNamespace(base_namespace.BaseServerNamespace):
 
         Note: this method is a coroutine.
         """
-        return await self.server.close_room(
-            room, namespace=namespace or self.namespace)
+        pass
 
     async def get_session(self, sid, namespace=None):
         """Return the user session for a client.
@@ -148,8 +141,7 @@ class AsyncNamespace(base_namespace.BaseServerNamespace):
 
         Note: this method is a coroutine.
         """
-        return await self.server.get_session(
-            sid, namespace=namespace or self.namespace)
+        pass
 
     async def save_session(self, sid, session, namespace=None):
         """Store the user session for a client.
@@ -160,8 +152,7 @@ class AsyncNamespace(base_namespace.BaseServerNamespace):
 
         Note: this method is a coroutine.
         """
-        return await self.server.save_session(
-            sid, session, namespace=namespace or self.namespace)
+        pass
 
     def session(self, sid, namespace=None):
         """Return the user session for a client with context manager syntax.
@@ -170,7 +161,7 @@ class AsyncNamespace(base_namespace.BaseServerNamespace):
         that when the ``namespace`` argument is not given the namespace
         associated with the class is used.
         """
-        return self.server.session(sid, namespace=namespace or self.namespace)
+        pass
 
     async def disconnect(self, sid, namespace=None):
         """Disconnect a client.
@@ -198,8 +189,6 @@ class AsyncClientNamespace(base_namespace.BaseClientNamespace):
                       handlers defined in this class. If this argument is
                       omitted, the default namespace is used.
     """
-    def is_asyncio_based(self):
-        return True
 
     async def trigger_event(self, event, *args):
         """Dispatch an event to the proper handler method.
@@ -272,9 +261,7 @@ class AsyncClientNamespace(base_namespace.BaseClientNamespace):
         that when the ``namespace`` argument is not given the namespace
         associated with the class is used.
         """
-        return await self.client.call(event, data=data,
-                                      namespace=namespace or self.namespace,
-                                      timeout=timeout)
+        pass
 
     async def disconnect(self):
         """Disconnect a client.

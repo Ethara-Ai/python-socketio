@@ -2,8 +2,6 @@ class BaseNamespace:
     def __init__(self, namespace=None):
         self.namespace = namespace or '/'
 
-    def is_asyncio_based(self):
-        return False
 
 
 class BaseServerNamespace(BaseNamespace):
@@ -11,8 +9,6 @@ class BaseServerNamespace(BaseNamespace):
         super().__init__(namespace=namespace)
         self.server = None
 
-    def _set_server(self, server):
-        self.server = server
 
     def rooms(self, sid, namespace=None):
         """Return the rooms a client is in.
@@ -21,7 +17,7 @@ class BaseServerNamespace(BaseNamespace):
         that when the ``namespace`` argument is not given the namespace
         associated with the class is used.
         """
-        return self.server.rooms(sid, namespace=namespace or self.namespace)
+        pass
 
 
 class BaseClientNamespace(BaseNamespace):
@@ -29,5 +25,3 @@ class BaseClientNamespace(BaseNamespace):
         super().__init__(namespace=namespace)
         self.client = None
 
-    def _set_client(self, client):
-        self.client = client

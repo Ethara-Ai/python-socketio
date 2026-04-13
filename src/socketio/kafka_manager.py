@@ -66,10 +66,4 @@ class KafkaManager(PubSubManager):  # pragma: no cover
         self.producer.send(self.channel, value=self.json.dumps(data))
         self.producer.flush()
 
-    def _kafka_listen(self):
-        yield from self.consumer
 
-    def _listen(self):
-        for message in self._kafka_listen():
-            if message.topic == self.channel:
-                yield message.value

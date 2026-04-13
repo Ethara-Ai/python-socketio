@@ -124,20 +124,7 @@ class AsyncPubSubManager(AsyncManager):
                        'namespace': namespace or '/', 'host_id': self.host_id}
             await self._publish(message)  # notify other hosts
 
-    async def leave_room(self, sid, namespace, room):
-        if self.is_connected(sid, namespace):
-            # client is in this server, so we can disconnect directly
-            return await super().leave_room(sid, namespace, room)
-        else:
-            message = {'method': 'leave_room', 'sid': sid, 'room': room,
-                       'namespace': namespace or '/', 'host_id': self.host_id}
-            await self._publish(message)  # notify other hosts
 
-    async def close_room(self, room, namespace=None):
-        message = {'method': 'close_room', 'room': room,
-                   'namespace': namespace or '/', 'host_id': self.host_id}
-        await self._handle_close_room(message)  # handle in this host
-        await self._publish(message)  # notify other hosts
 
     async def _publish(self, data):
         """Publish a message on the Socket.IO channel.
@@ -184,86 +171,13 @@ class AsyncPubSubManager(AsyncManager):
                            skip_sid=message.get('skip_sid'),
                            callback=callback)
 
-    async def _handle_callback(self, message):
-        if self.host_id == message.get('host_id'):
-            try:
-                sid = message['sid']
-                id = message['id']
-                args = message['args']
-            except KeyError:
-                return
-            await self.trigger_callback(sid, id, args)
 
-    async def _return_callback(self, host_id, sid, namespace, callback_id,
-                               *args):
-        # When an event callback is received, the callback is returned back
-        # the sender, which is identified by the host_id
-        if host_id == self.host_id:
-            await self.trigger_callback(sid, callback_id, args)
-        else:
-            await self._publish({'method': 'callback', 'host_id': host_id,
-                                 'sid': sid, 'namespace': namespace,
-                                 'id': callback_id, 'args': args})
 
     async def _handle_disconnect(self, message):
         await self.server.disconnect(sid=message.get('sid'),
                                      namespace=message.get('namespace'),
                                      ignore_queue=True)
 
-    async def _handle_enter_room(self, message):
-        sid = message.get('sid')
-        namespace = message.get('namespace')
-        if self.is_connected(sid, namespace):
-            await super().enter_room(sid, namespace, message.get('room'))
 
-    async def _handle_leave_room(self, message):
-        sid = message.get('sid')
-        namespace = message.get('namespace')
-        if self.is_connected(sid, namespace):
-            await super().leave_room(sid, namespace, message.get('room'))
 
-    async def _handle_close_room(self, message):
-        await super().close_room(room=message.get('room'),
-                                 namespace=message.get('namespace'))
 
-    async def _thread(self):
-        while True:
-            try:
-                async for message in self._listen():  # pragma: no branch
-                    data = None
-                    if isinstance(message, dict):
-                        data = message
-                    else:
-                        try:
-                            data = self.json.loads(message)
-                        except:
-                            pass
-                    if data and 'method' in data:
-                        self._get_logger().debug('pubsub message: {}'.format(
-                            data['method']))
-                        try:
-                            if data['method'] == 'callback':
-                                await self._handle_callback(data)
-                            elif data.get('host_id') != self.host_id:
-                                if data['method'] == 'emit':
-                                    await self._handle_emit(data)
-                                elif data['method'] == 'disconnect':
-                                    await self._handle_disconnect(data)
-                                elif data['method'] == 'enter_room':
-                                    await self._handle_enter_room(data)
-                                elif data['method'] == 'leave_room':
-                                    await self._handle_leave_room(data)
-                                elif data['method'] == 'close_room':
-                                    await self._handle_close_room(data)
-                        except asyncio.CancelledError:
-                            raise  # let the outer try/except handle it
-                        except Exception:
-                            self.server.logger.exception(
-                                'Handler error in pubsub listening thread')
-                self.server.logger.error('pubsub listen() exited unexpectedly')
-                break  # loop should never exit except in unit tests!
-            except asyncio.CancelledError:  # pragma: no cover
-                break
-            except Exception:  # pragma: no cover
-                self.server.logger.exception('Unexpected Error in pubsub '
-                                             'listening thread')

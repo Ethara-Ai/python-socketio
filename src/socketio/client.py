@@ -288,20 +288,7 @@ class Client(base_client.BaseClient):
         standard concurrency solutions (such as a Lock object) to prevent this
         situation.
         """
-        callback_event = self.eio.create_event()
-        callback_args = []
-
-        def event_callback(*args):
-            callback_args.append(args)
-            callback_event.set()
-
-        self.emit(event, data=data, namespace=namespace,
-                  callback=event_callback)
-        if not callback_event.wait(timeout=timeout):
-            raise exceptions.TimeoutError()
-        return callback_args[0] if len(callback_args[0]) > 1 \
-            else callback_args[0][0] if len(callback_args[0]) == 1 \
-            else None
+        pass
 
     def disconnect(self):
         """Disconnect from the server."""
@@ -540,21 +527,5 @@ class Client(base_client.BaseClient):
 
     def _handle_eio_disconnect(self, reason):
         """Handle the Engine.IO disconnection event."""
-        self.logger.info('Engine.IO connection dropped')
-        will_reconnect = self.reconnection and self.eio.state == 'connected'
-        if self.connected:
-            for n in self.namespaces:
-                self._trigger_event('disconnect', n, reason)
-                if not will_reconnect:
-                    self._trigger_event('__disconnect_final', n)
-            self.namespaces = {}
-            self.connected = False
-        self.callbacks = {}
-        self._binary_packet = None
-        self.sid = None
-        if will_reconnect and not self._reconnect_task:
-            self._reconnect_task = self.start_background_task(
-                self._handle_reconnect)
+        pass
 
-    def _engineio_client_class(self):
-        return engineio.Client

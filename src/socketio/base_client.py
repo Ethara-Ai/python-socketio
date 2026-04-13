@@ -18,13 +18,7 @@ def signal_handler(sig, frame):  # pragma: no cover
     Notify any clients that are in a reconnect loop to abort. Other
     disconnection tasks are handled at the engine.io level.
     """
-    for client in reconnecting_clients[:]:
-        client._reconnect_abort.set()
-    if callable(original_signal_handler):
-        return original_signal_handler(sig, frame)
-    else:  # pragma: no cover
-        # Handle case where no original SIGINT handler was present.
-        return signal.default_int_handler(sig, frame)
+    pass
 
 
 original_signal_handler = None
@@ -102,8 +96,6 @@ class BaseClient:
         self._reconnect_task = None
         self._reconnect_abort = None
 
-    def is_asyncio_based(self):
-        return False
 
     def on(self, event, handler=None, namespace=None):
         """Register an event handler.
@@ -203,14 +195,7 @@ class BaseClient:
                                   subclass that handles all the event traffic
                                   for a namespace.
         """
-        if not isinstance(namespace_handler,
-                          base_namespace.BaseClientNamespace):
-            raise ValueError('Not a namespace instance')
-        if self.is_asyncio_based() != namespace_handler.is_asyncio_based():
-            raise ValueError('Not a valid namespace class for this client')
-        namespace_handler._set_client(self)
-        self.namespace_handlers[namespace_handler.namespace] = \
-            namespace_handler
+        pass
 
     def get_sid(self, namespace=None):
         """Return the ``sid`` associated with a connection.
@@ -224,7 +209,7 @@ class BaseClient:
         This method returns the ``sid`` for the requested namespace as a
         string.
         """
-        return self.namespaces.get(namespace or '/')
+        pass
 
     def transport(self):
         """Return the name of the transport used by the client.
@@ -232,7 +217,7 @@ class BaseClient:
         The two possible values returned by this function are ``'polling'``
         and ``'websocket'``.
         """
-        return self.eio.transport()
+        pass
 
     def _get_event_handler(self, event, namespace, args):
         # return the appropriate application event handler

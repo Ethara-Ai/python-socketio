@@ -178,31 +178,4 @@ class RedisManager(PubSubManager):
                     )
                     break
 
-    def _redis_listen_with_retries(self):  # pragma: no cover
-        _, error = self._get_redis_module_and_error()
-        retry_sleep = 1
-        subscribed = False
-        while True:
-            try:
-                if not subscribed:
-                    self._redis_connect()
-                    self.pubsub.subscribe(self.channel)
-                    retry_sleep = 1
-                yield from self.pubsub.listen()
-            except error as exc:
-                logger.error('Cannot receive from redis... '
-                             f'retrying in {retry_sleep} secs',
-                             extra={"redis_exception": str(exc)})
-                subscribed = False
-                time.sleep(retry_sleep)
-                retry_sleep *= 2
-                if retry_sleep > 60:
-                    retry_sleep = 60
 
-    def _listen(self):  # pragma: no cover
-        channel = self.channel.encode('utf-8')
-        for message in self._redis_listen_with_retries():
-            if message['channel'] == channel and \
-                    message['type'] == 'message' and 'data' in message:
-                yield message['data']
-        self.pubsub.unsubscribe(self.channel)

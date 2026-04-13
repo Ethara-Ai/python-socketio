@@ -95,11 +95,6 @@ class KombuManager(PubSubManager):  # pragma: no cover
         options.update(self.exchange_options)
         return kombu.Exchange(self.channel, **options)
 
-    def _queue(self):
-        queue_name = 'python-socketio.' + str(uuid.uuid4())
-        options = {'durable': False, 'queue_arguments': {'x-expires': 300000}}
-        options.update(self.queue_options)
-        return kombu.Queue(queue_name, self._exchange(), **options)
 
     def _producer_publish(self, connection):
         producer = connection.Producer(exchange=self._exchange(),
@@ -124,21 +119,3 @@ class KombuManager(PubSubManager):  # pragma: no cover
                         'Cannot publish to rabbitmq... giving up')
                     break
 
-    def _listen(self):
-        retry_sleep = 1
-        while True:
-            try:
-                reader_queue = self._queue()
-                with self._connection() as connection:
-                    with connection.SimpleQueue(reader_queue) as queue:
-                        while True:
-                            message = queue.get(block=True)
-                            message.ack()
-                            yield message.payload
-                            retry_sleep = 1
-            except (OSError, kombu.exceptions.KombuError):
-                self._get_logger().error(
-                    'Cannot receive from rabbitmq... '
-                    'retrying in {} secs'.format(retry_sleep))
-                time.sleep(retry_sleep)
-                retry_sleep = min(retry_sleep * 2, 60)

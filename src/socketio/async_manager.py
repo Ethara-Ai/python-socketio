@@ -90,14 +90,14 @@ class AsyncManager(BaseManager):
 
         Note: this method is a coroutine.
         """
-        return self.basic_leave_room(sid, namespace, room)
+        pass
 
     async def close_room(self, room, namespace):
         """Remove all participants from a room.
 
         Note: this method is a coroutine.
         """
-        return self.basic_close_room(room, namespace)
+        pass
 
     async def trigger_callback(self, sid, id, data):
         """Invoke an application callback.

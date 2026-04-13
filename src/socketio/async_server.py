@@ -121,12 +121,10 @@ class AsyncServer(base_server.BaseServer):
                          json=json, async_handlers=async_handlers,
                          namespaces=namespaces, **kwargs)
 
-    def is_asyncio_based(self):
-        return True
 
     def attach(self, app, socketio_path='socket.io'):
         """Attach the Socket.IO server to an application."""
-        self.eio.attach(app, socketio_path)
+        pass
 
     async def emit(self, event, data=None, to=None, room=None, skip_sid=None,
                    namespace=None, callback=None, ignore_queue=False):
@@ -265,27 +263,7 @@ class AsyncServer(base_server.BaseServer):
 
         Note 2: this method is a coroutine.
         """
-        if to is None and sid is None:
-            raise ValueError('Cannot use call() to broadcast.')
-        if not self.async_handlers:
-            raise RuntimeError(
-                'Cannot use call() when async_handlers is False.')
-        callback_event = self.eio.create_event()
-        callback_args = []
-
-        def event_callback(*args):
-            callback_args.append(args)
-            callback_event.set()
-
-        await self.emit(event, data=data, room=to or sid, namespace=namespace,
-                        callback=event_callback, ignore_queue=ignore_queue)
-        try:
-            await asyncio.wait_for(callback_event.wait(), timeout)
-        except asyncio.TimeoutError:
-            raise exceptions.TimeoutError() from None
-        return callback_args[0] if len(callback_args[0]) > 1 \
-            else callback_args[0][0] if len(callback_args[0]) == 1 \
-            else None
+        pass
 
     async def enter_room(self, sid, room, namespace=None):
         """Enter a room.
@@ -317,9 +295,7 @@ class AsyncServer(base_server.BaseServer):
 
         Note: this method is a coroutine.
         """
-        namespace = namespace or '/'
-        self.logger.info('%s is leaving room %s [%s]', sid, room, namespace)
-        await self.manager.leave_room(sid, namespace, room)
+        pass
 
     async def close_room(self, room, namespace=None):
         """Close a room.
@@ -332,9 +308,7 @@ class AsyncServer(base_server.BaseServer):
 
         Note: this method is a coroutine.
         """
-        namespace = namespace or '/'
-        self.logger.info('room %s is closing [%s]', room, namespace)
-        await self.manager.close_room(room, namespace)
+        pass
 
     async def get_session(self, sid, namespace=None):
         """Return the user session for a client.
@@ -347,10 +321,7 @@ class AsyncServer(base_server.BaseServer):
         dictionary are not guaranteed to be preserved. If you want to modify
         the user session, use the ``session`` context manager instead.
         """
-        namespace = namespace or '/'
-        eio_sid = self.manager.eio_sid_from_sid(sid, namespace)
-        eio_session = await self.eio.get_session(eio_sid)
-        return eio_session.setdefault(namespace, {})
+        pass
 
     async def save_session(self, sid, session, namespace=None):
         """Store the user session for a client.
@@ -360,10 +331,7 @@ class AsyncServer(base_server.BaseServer):
         :param namespace: The Socket.IO namespace. If this argument is omitted
                           the default namespace is used.
         """
-        namespace = namespace or '/'
-        eio_sid = self.manager.eio_sid_from_sid(sid, namespace)
-        eio_session = await self.eio.get_session(eio_sid)
-        eio_session[namespace] = session
+        pass
 
     def session(self, sid, namespace=None):
         """Return the user session for a client with context manager syntax.
@@ -387,23 +355,7 @@ class AsyncServer(base_server.BaseServer):
                 async with eio.session(sid) as session:
                     print('received message from ', session['username'])
         """
-        class _session_context_manager:
-            def __init__(self, server, sid, namespace):
-                self.server = server
-                self.sid = sid
-                self.namespace = namespace
-                self.session = None
-
-            async def __aenter__(self):
-                self.session = await self.server.get_session(
-                    sid, namespace=self.namespace)
-                return self.session
-
-            async def __aexit__(self, *args):
-                await self.server.save_session(sid, self.session,
-                                               namespace=self.namespace)
-
-        return _session_context_manager(self, sid, namespace)
+        pass
 
     async def disconnect(self, sid, namespace=None, ignore_queue=False):
         """Disconnect a client.
@@ -451,7 +403,7 @@ class AsyncServer(base_server.BaseServer):
 
         Note: this method is a coroutine.
         """
-        return await self.eio.handle_request(*args, **kwargs)
+        pass
 
     def start_background_task(self, target, *args, **kwargs):
         """Start a background task using the appropriate async model.
@@ -710,10 +662,5 @@ class AsyncServer(base_server.BaseServer):
 
     async def _handle_eio_disconnect(self, eio_sid, reason):
         """Handle Engine.IO disconnect event."""
-        for n in list(self.manager.get_namespaces()).copy():
-            await self._handle_disconnect(eio_sid, n, reason)
-        if eio_sid in self.environ:
-            del self.environ[eio_sid]
+        pass
 
-    def _engineio_server_class(self):
-        return engineio.AsyncServer
